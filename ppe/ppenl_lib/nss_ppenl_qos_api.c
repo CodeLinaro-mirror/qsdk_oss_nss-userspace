@@ -123,6 +123,8 @@ static void nss_ppenl_qos_resp(void *user_ctx, struct nss_ppenl_qos_req *qos_req
 				return;
 			}
 
+			nss_ppenl_sock_log_info("T-cont ID: %d Pending bytes: %llu credit: %d\n", qos_req->msg.stats_info.tcont_id,
+				(unsigned long long)qos_req->msg.stats_info.pend_bytes, qos_req->msg.stats_info.credit);
 			nss_ppenl_sock_log_info("tcont stats get successful for tcont id %d\n", qos_req->msg.stats_info.tcont_id);
 			break;
 
