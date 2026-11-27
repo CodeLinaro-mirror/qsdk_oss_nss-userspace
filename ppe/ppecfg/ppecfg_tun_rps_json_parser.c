@@ -403,6 +403,7 @@ static int ppecfg_tun_rps_json_process_rule(struct json_object *rule_obj,
 	if (msg_type == NSS_PPE_TUN_RPS_CREATE_RULE_MSG) {
 		int hdr_len_type;
 		int inner_pkt_type;
+		char *val;
 
 		/*
 		 * Header length
@@ -509,29 +510,34 @@ static int ppecfg_tun_rps_json_process_rule(struct json_object *rule_obj,
 		/*
 		 * Inner IP protocol fields
 		 */
-		obj = ppecfg_get_json_object(rule_obj, "inner_ip_proto_offset");
-		if (obj) {
-			nl_msg.rule.inner_ip_proto.ip_proto_offset = json_object_get_int(obj);
+		val = ppecfg_json_object_handler(rule_obj, "inner_ip_proto_offset");
+		if (val && ppecfg_param_get_int(val, sizeof(uint16_t), &nl_msg.rule.inner_ip_proto.ip_proto_offset) < 0) {
+			ppecfg_log_warn("Invalid inner_ip_proto_offset: %s\n", val);
+			return -EINVAL;
 		}
 
-		obj = ppecfg_get_json_object(rule_obj, "inner_ipv4_proto_val");
-		if (obj) {
-			nl_msg.rule.inner_ip_proto.ip_proto_ipv4_value = json_object_get_int(obj);
+		val = ppecfg_json_object_handler(rule_obj, "inner_ipv4_proto_val");
+		if (val && ppecfg_param_get_int(val, sizeof(uint16_t), &nl_msg.rule.inner_ip_proto.ip_proto_ipv4_value) < 0) {
+			ppecfg_log_warn("Invalid inner_ipv4_proto_val: %s\n", val);
+			return -EINVAL;
 		}
 
-		obj = ppecfg_get_json_object(rule_obj, "inner_ipv4_proto_mask");
-		if (obj) {
-			nl_msg.rule.inner_ip_proto.ip_proto_ipv4_mask = json_object_get_int(obj);
+		val = ppecfg_json_object_handler(rule_obj, "inner_ipv4_proto_mask");
+		if (val && ppecfg_param_get_int(val, sizeof(uint16_t), &nl_msg.rule.inner_ip_proto.ip_proto_ipv4_mask) < 0) {
+			ppecfg_log_warn("Invalid inner_ipv4_proto_mask: %s\n", val);
+			return -EINVAL;
 		}
 
-		obj = ppecfg_get_json_object(rule_obj, "inner_ipv6_proto_val");
-		if (obj) {
-			nl_msg.rule.inner_ip_proto.ip_proto_ipv6_value = json_object_get_int(obj);
+		val = ppecfg_json_object_handler(rule_obj, "inner_ipv6_proto_val");
+		if (val && ppecfg_param_get_int(val, sizeof(uint16_t), &nl_msg.rule.inner_ip_proto.ip_proto_ipv6_value) < 0) {
+			ppecfg_log_warn("Invalid inner_ipv6_proto_val: %s\n", val);
+			return -EINVAL;
 		}
 
-		obj = ppecfg_get_json_object(rule_obj, "inner_ipv6_proto_mask");
-		if (obj) {
-			nl_msg.rule.inner_ip_proto.ip_proto_ipv6_mask = json_object_get_int(obj);
+		val = ppecfg_json_object_handler(rule_obj, "inner_ipv6_proto_mask");
+		if (val && ppecfg_param_get_int(val, sizeof(uint16_t), &nl_msg.rule.inner_ip_proto.ip_proto_ipv6_mask) < 0) {
+			ppecfg_log_warn("Invalid inner_ipv6_proto_mask: %s\n", val);
+			return -EINVAL;
 		}
 
 		if (inner_pkt_type == PPECFG_TUN_RPS_INNER_PKT_TYPE_IP) {
