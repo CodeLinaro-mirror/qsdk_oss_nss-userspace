@@ -220,6 +220,80 @@ static int ppecfg_tun_rps_json_get_user_data(struct json_object *rule_obj, struc
 }
 
 /*
+ * ppecfg_tun_rps_json_get_header_match()
+ *	Get header match fields from JSON object based on the header length type
+ */
+static int ppecfg_tun_rps_json_get_header_match(struct json_object *rule_obj,
+		struct nss_ppe_nl_tun_rps *rule, int hdr_len_type)
+{
+	char *proto, *mask, *sport, *dport;
+	int error;
+
+	switch (hdr_len_type) {
+	case PPECFG_TUN_RPS_HDR_LEN_TYPE_ETH:
+		proto = ppecfg_json_object_handler(rule_obj, "eth_protocol");
+		mask = ppecfg_json_object_handler(rule_obj, "eth_protocol_mask");
+		if (!proto) {
+			ppecfg_log_warn("eth_protocol is mandatory when hdr_len_type=eth\n");
+			return -EINVAL;
+		}
+
+		error = ppecfg_param_get_int(proto, sizeof(uint16_t), &rule->header_match.l2_match.eth_protocol);
+		if (error < 0 || !rule->header_match.l2_match.eth_protocol) {
+			ppecfg_log_warn("Invalid eth_protocol: %s\n", proto);
+			return -EINVAL;
+		}
+
+		rule->header_match.l2_match.eth_protocol_mask = 0xFFFF;
+		if (mask && ppecfg_param_get_int(mask, sizeof(uint16_t), &rule->header_match.l2_match.eth_protocol_mask) < 0) {
+			ppecfg_log_warn("Invalid eth_protocol_mask: %s\n", mask);
+			return -EINVAL;
+		}
+		break;
+
+	case PPECFG_TUN_RPS_HDR_LEN_TYPE_IP:
+		proto = ppecfg_json_object_handler(rule_obj, "ip_protocol");
+		mask = ppecfg_json_object_handler(rule_obj, "ip_protocol_mask");
+		if (!proto) {
+			ppecfg_log_warn("ip_protocol is mandatory when hdr_len_type=ip\n");
+			return -EINVAL;
+		}
+
+		error = ppecfg_param_get_int(proto, sizeof(uint8_t), &rule->header_match.l3_match.ip_protocol);
+		if (error < 0 || !rule->header_match.l3_match.ip_protocol) {
+			ppecfg_log_warn("Invalid ip_protocol: %s\n", proto);
+			return -EINVAL;
+		}
+
+		rule->header_match.l3_match.ip_protocol_mask = 0xFF;
+		if (mask && ppecfg_param_get_int(mask, sizeof(uint8_t), &rule->header_match.l3_match.ip_protocol_mask) < 0) {
+			ppecfg_log_warn("Invalid ip_protocol_mask: %s\n", mask);
+			return -EINVAL;
+		}
+		break;
+
+	case PPECFG_TUN_RPS_HDR_LEN_TYPE_UDP:
+		sport = ppecfg_json_object_handler(rule_obj, "udp_sport");
+		dport = ppecfg_json_object_handler(rule_obj, "udp_dport");
+		if (sport && ppecfg_param_get_int(sport, sizeof(uint16_t), &rule->header_match.l4_match.udp_sport) < 0) {
+			ppecfg_log_warn("Invalid udp_sport: %s\n", sport);
+			return -EINVAL;
+		}
+
+		if (dport && ppecfg_param_get_int(dport, sizeof(uint16_t), &rule->header_match.l4_match.udp_dport) < 0) {
+			ppecfg_log_warn("Invalid udp_dport: %s\n", dport);
+			return -EINVAL;
+		}
+		break;
+
+	default:
+		return -EINVAL;
+	}
+
+	return 0;
+}
+
+/*
  * ppecfg_tun_rps_json_process_rule()
  *	Core processing function - handles both add and delete operations
  */
@@ -374,6 +448,14 @@ static int ppecfg_tun_rps_json_process_rule(struct json_object *rule_obj,
 			return -EINVAL;
 		}
 		nl_msg.rule.inner_pkt_type = inner_pkt_type;
+
+		/*
+		 * Header match fields (eth_protocol/ip_protocol/udp ports)
+		 */
+		error = ppecfg_tun_rps_json_get_header_match(rule_obj, &nl_msg.rule, hdr_len_type);
+		if (error < 0) {
+			return error;
+		}
 
 		/*
 		 * Validate UDF offsets and masks for consistency with Netlink and Driver
